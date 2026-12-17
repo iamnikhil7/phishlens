@@ -1,0 +1,10 @@
+Return-Path: <bounces@news.example.com>
+Authentication-Results: mx.example.edu; spf=pass smtp.mailfrom=news.example.com; dkim=pass header.d=example.com; dmarc=pass header.from=example.com
+From: "Example Weekly" <hello@example.com>
+To: student@example.edu
+Subject: This week's reading list
+Date: Wed, 16 Dec 2026 14:00:00 +0000
+Content-Type: text/html
+
+<p>Here are five articles we enjoyed this week.</p>
+<p><a href="https://example.com/reading-list">example.com/reading-list</a></p>

@@ -1,0 +1,14 @@
+Return-Path: <bounce@mailer-7781.example-mail.xyz>
+Authentication-Results: mx.example.edu; spf=fail smtp.mailfrom=example-mail.xyz; dkim=none; dmarc=fail header.from=paypal.com
+From: "PayPal Billing" <service@paypal-billing.example.xyz>
+Reply-To: <accounts.payable.team@gmail.com>
+To: student@example.edu
+Subject: URGENT: Payment declined - account will be suspended within 24 hours
+Date: Tue, 15 Dec 2026 08:12:44 +0000
+Content-Type: text/html
+
+<p>Dear customer,</p>
+<p>We noticed unusual sign-in activity and your payment failed. Verify your account immediately
+or your account will be suspended.</p>
+<p><a href="http://paypal.com.secure-login.example.xyz/webscr/verify?id=88213">https://www.paypal.com/myaccount</a></p>
+<p>Attached: <a href="http://198.51.100.23:8080/Invoice_2026.pdf.exe">Invoice_2026.pdf</a></p>
