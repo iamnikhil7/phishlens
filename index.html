@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhishLens · Explain why a link or email looks like phishing</title>
+<meta name="description" content="Paste suspicious links or raw email headers. PhishLens explains every red flag in plain language and produces an analyst-ready report with MITRE ATT&CK mapping.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f3ee; --paper:#fffdf9; --ink:#1d1b18; --muted:#6d665c; --line:#e5ddd1; --accent:#2f5d50;
+          --high:#c2410c; --med:#b7791f; --low:#3b6ea5; --clean:#2f7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 Inter, system-ui, sans-serif; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 24px; }
+  header { padding:22px 0; display:flex; justify-content:space-between; align-items:center; }
+  .brand { font:700 22px Fraunces, Georgia, serif; display:flex; gap:10px; align-items:center; }
+  .brand i { width:26px; height:26px; border-radius:50%; border:3px solid var(--accent); display:inline-block; position:relative; }
+  .brand i::after { content:""; position:absolute; width:10px; height:3px; background:var(--accent); right:-9px; bottom:-3px; transform:rotate(45deg); border-radius:2px; }
+  header nav a { color:var(--muted); text-decoration:none; margin-left:20px; font-size:14px; }
+  h1 { font:700 clamp(30px,4.4vw,48px)/1.1 Fraunces, Georgia, serif; margin:28px 0 12px; max-width:780px; letter-spacing:-.5px; }
+  .lede { color:var(--muted); font-size:17px; max-width:700px; margin:0 0 28px; }
+  .panel { background:var(--paper); border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 0 rgba(0,0,0,.03); }
+  .input { padding:18px; }
+  .tabs { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center; }
+  .tabs span { color:var(--muted); font-size:13px; margin-right:4px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:5px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  .chip:hover { border-color:var(--accent); }
+  textarea { width:100%; min-height:190px; resize:vertical; border:1px solid var(--line); border-radius:10px; padding:14px; background:#fff; font:13px/1.55 "JetBrains Mono", monospace; color:var(--ink); }
+  .actions { display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:12px; flex-wrap:wrap; }
+  .actions small { color:var(--muted); }
+  .btn { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:10px 18px; font:600 14px Inter; cursor:pointer; }
+  .btn.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  #results { margin:22px 0 40px; display:grid; gap:16px; }
+  .card { padding:20px 22px; }
+  .head { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .gauge { width:74px; height:74px; border-radius:50%; display:grid; place-items:center; font:700 22px Fraunces; flex:none; color:#fff; }
+  .verdict { font:700 22px Fraunces, serif; margin:0; }
+  .target { font:13px "JetBrains Mono", monospace; color:var(--muted); word-break:break-all; margin-top:2px; }
+  .sig { border-top:1px solid var(--line); padding:12px 0; display:grid; grid-template-columns:54px 1fr; gap:12px; }
+  .w { font:600 12px "JetBrains Mono"; border-radius:6px; padding:3px 0; text-align:center; height:fit-content; color:#fff; }
+  .sig h4 { margin:0; font-size:15px; }
+  .sig p { margin:3px 0 0; color:#4b463f; font-size:14px; }
+  .ev { font:12.5px "JetBrains Mono"; background:#f3eee6; border-radius:6px; padding:3px 8px; display:inline-block; margin-top:6px; word-break:break-all; }
+  .tag { font:500 11px "JetBrains Mono"; color:var(--accent); margin-left:8px; }
+  .meta { display:grid; grid-template-columns:120px 1fr; gap:4px 12px; font-size:13.5px; margin:14px 0 4px; }
+  .meta b { color:var(--muted); font-weight:500; }
+  .meta span { font-family:"JetBrains Mono"; word-break:break-all; }
+  .sub { margin-top:10px; }
+  .sub h3 { font:600 14px Inter; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin:16px 0 4px; }
+  .row { display:flex; justify-content:space-between; gap:12px; border-top:1px dashed var(--line); padding:8px 0; font-size:13.5px; }
+  .row code { font:12.5px "JetBrains Mono"; word-break:break-all; }
+  .pill { border-radius:999px; padding:1px 10px; font-size:12px; color:#fff; white-space:nowrap; height:fit-content; }
+  .bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:-6px; }
+  .tips { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:10px 0 48px; }
+  @media (max-width:820px){ .tips { grid-template-columns:1fr; } }
+  .tips div { padding:18px; }
+  .tips h3 { font:700 17px Fraunces; margin:0 0 6px; }
+  .tips p { margin:0; color:var(--muted); font-size:14px; }
+  footer { color:var(--muted); font-size:13px; padding:20px 0 36px; border-top:1px solid var(--line); }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><i></i>PhishLens</div>
+    <nav><a href="#how">How it works</a><a href="https://github.com/iamnikhil7/phishlens">GitHub</a></nav>
+  </header>
+
+  <h1>Is this link or email phishing? See exactly why.</h1>
+  <p class="lede">Paste one or more suspicious links, or the raw source of an email (headers included). PhishLens checks for brand impersonation, look-alike domains, spoofed senders, failed SPF/DKIM/DMARC, mismatched links and pressure tactics, then explains each red flag in plain language. Nothing leaves your browser.</p>
+
+  <div class="panel input">
+    <div class="tabs"><span>Try an example:</span>
+      <button class="chip" data-ex="scam">Invoice scam email</button>
+      <button class="chip" data-ex="legit">Legitimate newsletter</button>
+      <button class="chip" data-ex="urls">Batch of links</button>
+    </div>
+    <textarea id="in" spellcheck="false" placeholder="Paste links (one per line) or a full email source (Gmail: ⋮ → Show original; Outlook: View → View message source)…"></textarea>
+    <div class="actions"><small>Defanged indicators like hxxps:// and example[.]com are understood. Only analyze messages you received or are authorized to review.</small>
+      <div><button class="btn ghost" id="dl" hidden>Download report</button> <button class="btn" id="go">Analyze</button></div></div>
+  </div>
+
+  <div id="results"></div>
+
+  <section id="how">
+    <div class="tips">
+      <div class="panel"><h3>Links</h3><p>Raw IPs, punycode and look-alike letters, typosquats one character off a real brand, brand names in subdomains, '@' tricks, shorteners, open redirects, odd ports and fake file extensions.</p></div>
+      <div class="panel"><h3>Senders</h3><p>SPF, DKIM and DMARC results, Reply-To and Return-Path that point elsewhere, brand display names on unrelated domains, and "support teams" writing from free email accounts.</p></div>
+      <div class="panel"><h3>Content</h3><p>Urgency and threats, gift-card and wire-transfer requests, risky attachments, and links whose visible text doesn't match where they really go. Findings map to MITRE ATT&amp;CK (T1566 Phishing).</p></div>
+    </div>
+  </section>
+
+  <footer>Built by <a href="https://nikhilportfolio-omega.vercel.app">Nikhil Khanal</a>. Heuristic analysis: a low score is not a guarantee of safety. When in doubt, contact the company through its official website, not the message. MIT licensed.</footer>
+</div>
+
+<script src="src/analyzer.js"></script>
+<script>
+const EX = {
+scam: `Return-Path: <bounce@mailer-7781.example-mail.xyz>
+Authentication-Results: mx.example.edu; spf=fail smtp.mailfrom=example-mail.xyz; dkim=none; dmarc=fail header.from=paypal.com
+From: "PayPal Billing" <service@paypal-billing.example.xyz>
+Reply-To: <accounts.payable.team@gmail.com>
+To: student@example.edu
+Subject: URGENT: Payment declined - account will be suspended within 24 hours
+Date: Tue, 15 Dec 2026 08:12:44 +0000
+Content-Type: text/html
+
+<p>Dear customer,</p>
+<p>We noticed unusual sign-in activity and your payment failed. Verify your account immediately
+or your account will be suspended.</p>
+<p><a href="http://paypal.com.secure-login.example.xyz/webscr/verify?id=88213">https://www.paypal.com/myaccount</a></p>
+<p>Attached: <a href="http://198.51.100.23:8080/Invoice_2026.pdf.exe">Invoice_2026.pdf</a></p>`,
+legit: `Return-Path: <bounces@news.example.com>
+Authentication-Results: mx.example.edu; spf=pass smtp.mailfrom=news.example.com; dkim=pass header.d=example.com; dmarc=pass header.from=example.com
+From: "Example Weekly" <hello@example.com>
+To: student@example.edu
+Subject: This week's reading list
+Date: Wed, 16 Dec 2026 14:00:00 +0000
+Content-Type: text/html
+
+<p>Here are five articles we enjoyed this week.</p>
+<p><a href="https://example.com/reading-list">example.com/reading-list</a></p>`,
+urls: `https://www.paypal.com/signin
+http://paypal.com.secure-login.example.xyz/webscr/verify
+https://micros0ft.com/login
+https://amaz0n-account-verify.top/update/billing
+http://198.51.100.23:8080/Invoice_2026.pdf.exe
+https://bit.ly/3xYzAbC
+https://www.google.com@login-verify.example.click/account
+hxxps://xn--pple-43d.com/verify[.]login
+https://github.com/iamnikhil7`
+};
+const C = { high: "var(--high)", medium: "var(--med)", low: "var(--low)", clean: "var(--clean)" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let last = null;
+
+function sigHtml(s) {
+  const lvl = s.weight >= 25 ? "high" : s.weight >= 12 ? "medium" : "low";
+  return `<div class="sig"><div class="w" style="background:${C[lvl]}">+${s.weight}</div><div>
+    <h4>${esc(s.title)}${s.mitre ? `<span class="tag">ATT&amp;CK ${s.mitre}</span>` : ""}</h4>
+    <p>${esc(s.detail)}</p>${s.evidence ? `<span class="ev">${esc(s.evidence)}</span>` : ""}</div></div>`;
+}
+
+function cardHtml(r, kind) {
+  let html = `<div class="panel card"><div class="head"><div class="gauge" style="background:${C[r.level]}">${r.score}</div>
+    <div><p class="verdict" style="color:${C[r.level]}">${r.verdict}</p><div class="target">${kind === "email" ? "Email: " : ""}${esc(r.input)}</div></div></div>`;
+  if (kind === "email") {
+    const m = r.meta;
+    html += `<div class="meta"><b>From</b><span>${esc(m.from || "—")}</span><b>Reply-To</b><span>${esc(m.replyTo || "—")}</span>
+      <b>Return-Path</b><span>${esc(m.returnPath || "—")}</span><b>Links found</b><span>${m.links.length}</span></div>`;
+  }
+  html += r.signals.length ? r.signals.map(sigHtml).join("") : `<div class="sig"><div class="w" style="background:var(--clean)">0</div><div><h4>No red flags found</h4><p>That's a good sign, but not proof. If the message asks for money, passwords or urgency, verify through the official website.</p></div></div>`;
+  if (kind === "email" && r.meta.links.length) {
+    html += `<div class="sub"><h3>Links in this email</h3>${r.meta.links.map((l) =>
+      `<div class="row"><code>${esc(l.input)}</code><span class="pill" style="background:${C[l.level]}">${l.score} · ${l.verdict}</span></div>`).join("")}</div>`;
+  }
+  return html + "</div>";
+}
+
+function run() {
+  const text = $("in").value.trim();
+  if (!text) { $("results").innerHTML = ""; $("dl").hidden = true; return; }
+  last = PhishLens.analyze(text);
+  const reports = [...last.reports].sort((a, b) => b.score - a.score);
+  const head = last.kind === "url" && reports.length > 1
+    ? `<div class="bar"><strong>${reports.length} links analyzed</strong><span style="color:var(--muted);font-size:14px">${reports.filter((r) => r.level === "high").length} likely phishing · ${reports.filter((r) => r.level === "medium").length} suspicious</span></div>` : "";
+  $("results").innerHTML = head + reports.map((r) => cardHtml(r, last.kind)).join("");
+  $("dl").hidden = false;
+}
+
+function download() {
+  if (!last) return;
+  const L = [`# PhishLens report`, ``, `Generated ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC · input type: ${last.kind}`, ``];
+  for (const r of last.reports) {
+    L.push(`## ${r.verdict} (score ${r.score}/100)`, ``, `Target: \`${r.input}\``, ``);
+    if (r.meta) L.push(`- From: \`${r.meta.from}\``, `- Reply-To: \`${r.meta.replyTo || "-"}\``, `- Return-Path: \`${r.meta.returnPath || "-"}\``, ``);
+    L.push(`| Weight | Finding | ATT&CK | Evidence |`, `|---|---|---|---|`);
+    for (const s of r.signals) L.push(`| +${s.weight} | ${s.title} | ${s.mitre || "-"} | \`${String(s.evidence).replace(/\|/g, "\\|")}\` |`);
+    if (r.meta && r.meta.links.length) { L.push(``, `### Indicators (links)`); r.meta.links.forEach((l) => L.push(`- \`${l.input.replace(/\./g, "[.]").replace(/^http/, "hxxp")}\` (${l.score}, ${l.verdict})`)); }
+    L.push(``, `### Recommended actions`, r.level === "high" ? `- Do not click links or open attachments.\n- Report the message to your IT/security team and delete it.\n- If you entered a password, change it now and enable multi-factor authentication.` : r.level === "medium" ? `- Verify with the sender through a known, official channel before acting.\n- Hover over links to check the real destination.` : `- No action needed, but stay alert for requests involving money or passwords.`, ``);
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([L.join("\n")], { type: "text/markdown" }));
+  a.download = "phishlens-report.md"; a.click();
+}
+
+$("go").addEventListener("click", run);
+$("dl").addEventListener("click", download);
+$("in").addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") run(); });
+document.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => { $("in").value = EX[b.dataset.ex]; run(); }));
+$("in").value = EX.scam; run();
+</script>
+</body>
+</html>
