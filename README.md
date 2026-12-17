@@ -59,6 +59,8 @@ It doesn't check domain age or any threat-intel feed, so a brand-new domain that
 
 Maybe later: drag and drop `.eml` files, and optional lookups to URLhaus or PhishTank.
 
+There are more notes on the bugs and design decisions in [NOTES.md](NOTES.md).
+
 ## License
 
 MIT
