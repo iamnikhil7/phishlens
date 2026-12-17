@@ -1,69 +1,64 @@
 # PhishLens
 
-**Is this link or email phishing? See exactly why.**
+Paste a link or a full email (with headers) and it tells you which parts look like phishing and why.
 
-PhishLens analyzes suspicious links and raw emails in the browser and explains every red flag in plain language, the way a security analyst would. It's built for two audiences: everyday users who want to know whether to click, and analysts who need a quick, documented triage with indicators and MITRE ATT&CK mapping.
+Live: https://iamnikhil7.github.io/phishlens/
+Everything runs in your browser, so the email you paste doesn't go anywhere.
 
-**Live demo:** https://iamnikhil7.github.io/phishlens/ (everything runs locally; nothing is uploaded)
+![screenshot](docs/screenshot.png)
 
-![PhishLens](docs/screenshot.png)
+## Background
 
-## What it checks
+People around me, including friends at BGSU and family back home, keep forwarding me messages asking "is this real?" Most phishing checkers just say "safe" or "unsafe" with no reason, so you learn nothing and have to trust them blindly. I wanted something that points at the exact thing that gives a message away, so the person learns to spot it next time.
 
-**Links**
-- Raw IP addresses, unusual ports, plain http
-- Punycode (`xn--`) and look-alike Cyrillic/Greek characters (homoglyphs)
-- Typosquats one character away from a real brand (`micros0ft.com`)
-- Brand names placed in subdomains or paths of someone else's domain (`paypal.com.secure-login.example.xyz`)
-- The `user@host` trick (`https://www.google.com@evil.example`)
-- Link shorteners, open-redirect parameters, very long URLs
-- Double file extensions (`Invoice.pdf.exe`), `data:` URIs
-- Heavily abused top-level domains and credential-lure words
-- Defanged indicators (`hxxps://`, `example[.]com`) are normalized automatically
+It's also practice for SOC-style triage, which is the kind of security work I'm aiming for.
 
-**Emails** (paste the full source with headers)
-- SPF, DKIM and DMARC failures from `Authentication-Results`
-- `Reply-To` or `Return-Path` pointing to a different domain than `From`
-- Brand display names on unrelated domains ("PayPal Billing" &lt;service@paypal-billing.example.xyz&gt;)
-- Official-sounding senders on free email accounts
-- Urgency, threats, secrecy, gift-card and wire-transfer pressure
-- Risky attachments (executables, scripts, disk images, macro documents, HTML)
-- Links whose visible text doesn't match the real destination, plus a per-link risk score
+## What it looks at
 
-Every signal has a weight, an explanation, the evidence it matched and, where relevant, a MITRE ATT&CK technique (T1566 Phishing, T1566.001/.002, T1656 Impersonation, T1583.001 Domains, T1204.002 Malicious File).
+For links:
+- IP addresses instead of domains, odd ports, plain http
+- punycode and look-alike letters (a Cyrillic "а" in place of an "a")
+- domains one letter off from a real brand, like `micros0ft.com`
+- a brand name in the subdomain of someone else's domain: `paypal.com.secure-login.example.xyz`
+- the `user@host` trick: `https://www.google.com@evil.example`
+- shorteners, redirect parameters, double extensions like `Invoice.pdf.exe`
+- defanged links (`hxxps://`, `example[.]com`) get cleaned up first, so you can paste straight from a report
 
-## Scoring
+For emails:
+- SPF / DKIM / DMARC results from the `Authentication-Results` header
+- Reply-To or Return-Path on a different domain than From
+- a display name that says "PayPal" with an address that isn't PayPal's
+- urgency and pressure language (gift cards, wire transfers, "your account will be closed")
+- risky attachment types
+- links whose text says one thing while the real URL goes somewhere else
 
-Signal weights add up to a 0 to 100 score: **60+ Likely phishing**, **30 to 59 Suspicious**, **10 to 29 Low risk**, under 10 **No red flags found**. The score is a triage aid, not a verdict: a clean result isn't proof of safety.
+Each signal has a weight. They add up to a score:
+- 60+ is likely phishing
+- 30 to 59 is suspicious
+- 10 to 29 is low risk
+- under 10 means nothing was found
 
-## Report export
+I also tagged the signals with MITRE ATT&CK technique IDs (mostly T1566) because that's how analysts write these up.
 
-"Download report" produces a Markdown incident note with the verdict, sender details, a findings table with ATT&CK IDs, defanged indicators (`hxxp://198.51.100[.]23`) ready to share safely, and recommended next steps.
+There's a "Download report" button that gives you a Markdown write-up. The links in it are defanged so it's safe to paste into a ticket or a chat.
 
-## Project structure
+## Running locally
 
-```
-index.html          single-page app (no build step, no dependencies)
-src/analyzer.js     analysis engine, shared by the browser and Node tests
-tests/              12 tests on real-world phishing patterns and a legitimate email
-examples/           sample scam email, legitimate newsletter and a batch of URLs (all use reserved example domains and documentation IPs)
-```
+No build step and no dependencies.
 
 ```bash
-npm test                    # or: node tests/analyzer.test.js
-python -m http.server       # then open http://localhost:8000
+python -m http.server      # open http://localhost:8000
+node tests/analyzer.test.js
 ```
 
-## Limitations
+`src/analyzer.js` holds all the checks and is used by both the page and the tests. The `examples/` folder has a fake invoice scam, a normal newsletter and a list of test URLs. They all use reserved example domains and documentation IPs, so nothing real gets linked.
 
-PhishLens uses explainable heuristics. It doesn't look up live threat-intelligence feeds or domain age, and it can't see what a page does after you click. Attackers who use compromised legitimate domains with passing SPF/DKIM can score low. Use it to triage and explain, and follow your organization's reporting process for anything suspicious. Only analyze messages you received or are authorized to review.
+## Things it gets wrong
 
-## Roadmap
+It doesn't check domain age or any threat-intel feed, so a brand-new domain that looks clean will look clean here too. It also can't help much when an attacker sends from a real, compromised account that passes SPF and DKIM. One bug I hit early: it flagged link text like "Invoice_2026.pdf" as a mismatched domain because of the dot. That's fixed and there's a test for it now.
 
-- Optional lookups against public feeds (for example URLhaus, PhishTank) when the user opts in
-- Domain-age and certificate checks through a small server component
-- `.eml` file drag-and-drop and Outlook `.msg` parsing
+Maybe later: drag and drop `.eml` files, and optional lookups to URLhaus or PhishTank.
 
 ## License
 
-MIT © Nikhil Khanal
+MIT
