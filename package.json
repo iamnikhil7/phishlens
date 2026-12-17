@@ -1,0 +1,9 @@
+{
+  "name": "phishlens",
+  "version": "0.1.0",
+  "description": "Explain why a link or email looks like phishing, with an analyst-ready report.",
+  "main": "src/analyzer.js",
+  "scripts": { "test": "node tests/analyzer.test.js" },
+  "author": "Nikhil Khanal",
+  "license": "MIT"
+}
